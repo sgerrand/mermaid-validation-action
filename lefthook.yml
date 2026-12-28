@@ -9,10 +9,11 @@ pre-commit:
       run: bun test --bail
 
     - name: format
-      glob: '*.{ts,js,mjs,cjs,json,jsonc}'
+      glob: '*.{ts,js,mjs,cjs,json,jsonc,yml,yaml,md}'
       exclude:
         - tests/fixtures/**
         - bun.lock
+        - CHANGELOG.md
       run: bunx biome format {staged_files}
 
     - name: lint
