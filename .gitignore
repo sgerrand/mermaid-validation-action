@@ -9,5 +9,5 @@ coverage/
 # Bun
 .bun/
 
-# Built at release time by .github/workflows/publish.yml, never committed to main
+# Committed only by .github/workflows/release.yml, on the release PR
 dist/

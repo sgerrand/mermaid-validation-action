@@ -22,6 +22,10 @@ pre-commit:
         - tests/fixtures/**
       run: bunx biome lint --error-on-warnings {staged_files}
 
+    - name: shell
+      glob: '*.sh'
+      run: shellcheck {staged_files}
+
     - name: markdown
       glob: '*.md'
       exclude:
@@ -71,5 +75,6 @@ pre-push:
     - name: test-full
       run: bun test
 
+    # Builds outside dist/, so a push does not change tracked files.
     - name: build
-      run: bun run build
+      run: bun run build:check
