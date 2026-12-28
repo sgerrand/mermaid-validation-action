@@ -108,14 +108,15 @@ Everything the bundled `mermaid` version (currently 11.x) supports: `flowchart`,
 bun install
 bun run typecheck
 bun test
-bun run build
+bun run build:check
 ```
 
-`dist/index.js` is not checked in. It is built at release time: the publish workflow checks out the new tag, builds the bundle, commits it, and moves the tag onto that commit. Every released tag therefore carries a working bundle, and `main` carries none.
+GitHub runs this action straight from the files at the ref you pin. It does not run `bun install`, so `dist/` has to be in the repo.
 
-This matters because Node-based GitHub Actions run from the repo state at the ref they are pinned to — there is no `bun install` step on the runner. So pin this action to a release tag (`@v0`) or to the SHA of a tagged commit. A SHA from `main` will not work.
+Do not commit `dist/` yourself. The release workflow builds it and adds it to the release PR. Between releases, `dist/` on `main` is the bundle from the last release, so it does not include newer changes. Pin this action to a release tag (`@v0`) or to the SHA of a tagged commit, not to a SHA from `main`.
 
-`bun run build` writes `dist/` locally for testing. It is ignored by git.
+- `bun run build:check` checks that the bundle builds. It does not touch `dist/`.
+- `bun run build` writes to `dist/`, so you can try the action locally. Undo it with `git restore dist` when you are done.
 
 ### Local hooks
 
@@ -145,8 +146,9 @@ If any of these is missing the matching hook fails fast; the rest still run.
 Releases are automated by [release-please](https://github.com/googleapis/release-please) via [release-mate/action](https://github.com/release-mate/action), driven by Conventional Commits.
 
 - Every push to `main` opens or updates a release PR with a generated CHANGELOG and version bump.
+- `.github/workflows/release.yml` then builds the bundle and commits `dist/` to that PR. The PR cannot pass its checks until `dist/` matches the source.
 - Merging the release PR cuts a new GitHub Release and tag (e.g. `v0.2.0`).
-- `.github/workflows/publish.yml` then builds the bundle, commits `dist/` on top of that tag, and force-moves the tag onto the new commit.
+- `.github/workflows/publish.yml` then checks the bundle on that tag. Release tags never move.
 - It then runs [`actions/publish-action`](https://github.com/actions/publish-action), which force-moves the matching `vMAJOR` tag so consumers pinning `@v0` always get the latest compatible release. There is no `vMAJOR.MINOR` alias: pin `@v0` or an exact release tag such as `@v0.2.0`.
 
 Two organisation/repository secrets are required for the release workflow:
