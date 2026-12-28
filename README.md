@@ -116,7 +116,7 @@ GitHub runs this action straight from the files at the ref you pin. It does not 
 Do not commit `dist/` yourself. The release workflow builds it and adds it to the release PR. Between releases, `dist/` on `main` is the bundle from the last release, so it does not include newer changes. Pin this action to a release tag (`@v0`) or to the SHA of a tagged commit, not to a SHA from `main`.
 
 - `bun run build:check` checks that the bundle builds. It does not touch `dist/`.
-- `bun run build` writes to `dist/`, so you can try the action locally. Undo it with `git restore dist` when you are done.
+- `bun run build` writes to `dist/`, so you can try the action locally. When you are done, run `rm -rf dist`. If `git status` then lists `dist/` files as deleted, run `git restore dist`.
 
 ### Local hooks
 
