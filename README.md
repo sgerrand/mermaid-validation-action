@@ -100,7 +100,7 @@ Add `pull-requests: write` if you want the sticky PR comment. When the action ca
 
 ## Supported diagram types
 
-Everything the bundled `mermaid` version (currently 11.x) supports: `flowchart`, `graph`, `sequenceDiagram`, `classDiagram`, `stateDiagram` / `stateDiagram-v2`, `erDiagram`, `journey`, `gantt`, `pie`, `mindmap`, `timeline`, `quadrantChart`, `requirementDiagram`, `gitGraph`, `C4Context` / `C4Container` / `C4Component` / `C4Dynamic` / `C4Deployment`, `sankey-beta`, `xychart-beta`, `block-beta`, `packet-beta`, `architecture-beta`.
+Everything the bundled `mermaid` version supports: `flowchart`, `graph`, `sequenceDiagram`, `classDiagram`, `stateDiagram` / `stateDiagram-v2`, `erDiagram`, `journey`, `gantt`, `pie`, `mindmap`, `timeline`, `quadrantChart`, `requirementDiagram`, `gitGraph`, `C4Context` / `C4Container` / `C4Component` / `C4Dynamic` / `C4Deployment`, `sankey-beta`, `xychart-beta`, `block-beta`, `packet-beta`, `architecture-beta`.
 
 ## Development
 
