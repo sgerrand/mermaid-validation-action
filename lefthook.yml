@@ -71,5 +71,6 @@ pre-push:
     - name: test-full
       run: bun test
 
+    # Builds outside dist/, so a push does not change tracked files.
     - name: build
-      run: bun run build
+      run: bun run build:check

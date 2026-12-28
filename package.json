@@ -9,13 +9,15 @@
   },
   "scripts": {
     "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --format=cjs --outfile=dist/index.js --legal-comments=external",
+    "build:check": "bun run build --outfile=node_modules/.cache/build-check/index.js",
+    "dist:check": "git add --force dist && git diff --cached --exit-code --stat -- dist",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint": "biome lint .",
     "prepare": "lefthook install || true",
-    "all": "bun run typecheck && bun run lint && bun test && bun run build"
+    "all": "bun run typecheck && bun run lint && bun test && bun run build:check"
   },
   "dependencies": {
     "@actions/core": "^3.0.1",
