@@ -6,6 +6,12 @@ on:
 
 permissions: {}
 
+# Release Please rewrites the release PR branch, and the jobs after it add a
+# commit on top. Runs must not overlap, or one could undo the other.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release-please:
     name: Release Please
@@ -13,3 +19,108 @@ jobs:
     secrets:
       client-id: ${{ secrets.RELEASE_MATE_CLIENT_ID }}
       app-private-key: ${{ secrets.RELEASE_MATE_PRIVATE_KEY }}
+
+  # This job runs project code, so it gets no write access and no App token.
+  # Committing happens in the next job, which runs no project code.
+  build:
+    name: Build dist/ for the release PR
+    needs: release-please
+    if: needs.release-please.outputs.pr != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      head: ${{ steps.head.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+          persist-credentials: false
+
+      - name: Record the commit being built
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: rm -rf dist
+      - run: bun run build
+
+      - name: Upload bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  commit:
+    name: Commit dist/ to the release PR
+    needs: [release-please, build]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Download bundle
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      # Commits pushed with GITHUB_TOKEN do not start the checks that the
+      # release PR needs, so use the App token.
+      - name: Mint installation token
+        id: token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ secrets.RELEASE_MATE_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_MATE_PRIVATE_KEY }}
+          permission-contents: write
+
+      # Commits made through the API are signed, which main requires.
+      - name: Commit dist/
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+          HEAD: ${{ needs.build.outputs.head }}
+        run: |
+          set -euo pipefail
+          if [ ! -s dist/index.js ]; then
+            echo "::error::No dist/index.js in the bundle built for $BRANCH"
+            exit 1
+          fi
+
+          # List every built file, so files that are no longer built go away.
+          entries='[]'
+          while IFS= read -r file; do
+            blob=$(base64 < "$file" | tr -d '\n' \
+              | jq --raw-input --slurp '{content: ., encoding: "base64"}' \
+              | gh api "repos/$REPO/git/blobs" --input - --jq .sha)
+            entries=$(jq --compact-output --arg path "$file" --arg sha "$blob" \
+              '. + [{path: $path, mode: "100644", type: "blob", sha: $sha}]' \
+              <<< "$entries")
+          done < <(cd dist && find . -type f | sed 's|^\./||' | sort | sed 's|^|dist/|')
+
+          dist_tree=$(jq '{tree: map(.path |= ltrimstr("dist/"))}' <<< "$entries" \
+            | gh api "repos/$REPO/git/trees" --input - --jq .sha)
+          base_tree=$(gh api "repos/$REPO/git/commits/$HEAD" --jq .tree.sha)
+          tree=$(jq --null-input --arg base "$base_tree" --arg dist "$dist_tree" \
+            '{base_tree: $base, tree: [{path: "dist", mode: "040000", type: "tree", sha: $dist}]}' \
+            | gh api "repos/$REPO/git/trees" --input - --jq .sha)
+
+          if [ "$tree" = "$base_tree" ]; then
+            echo "dist/ on $BRANCH is already up to date."
+            exit 0
+          fi
+
+          commit=$(jq --null-input --arg tree "$tree" --arg parent "$HEAD" \
+            '{message: "build: bundle dist/", tree: $tree, parents: [$parent]}' \
+            | gh api "repos/$REPO/git/commits" --input - --jq .sha)
+
+          # Without force, this fails if the branch moved since the build.
+          gh api --method PATCH "repos/$REPO/git/refs/heads/$BRANCH" \
+            --raw-field sha="$commit" --field force=false --silent
+          echo "Committed dist/ to $BRANCH as $commit"
