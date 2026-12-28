@@ -8,7 +8,7 @@ A GitHub Action that validates [Mermaid](https://mermaid.js.org/) diagrams embed
 
 ## Quickstart
 
-<!-- x-release-please-start -->
+<!-- x-release-please-start-version -->
 
 ```yaml
 # .github/workflows/mermaid.yml
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: sgerrand/mermaid-validation-action@v0.2.0
+      - uses: sgerrand/mermaid-validation-action@v0.2.3
 ```
 
 <!-- x-release-please-end -->
@@ -48,10 +48,10 @@ That's it. On every PR that touches Markdown, the action scans `**/*.md`, valida
 
 ### Globs
 
-<!-- x-release-please-start -->
+<!-- x-release-please-start-version -->
 
 ```yaml
-- uses: sgerrand/mermaid-validation-action@v0.2.0
+- uses: sgerrand/mermaid-validation-action@v0.2.3
   with:
     files: |
       docs/**/*.md
@@ -70,10 +70,10 @@ That's it. On every PR that touches Markdown, the action scans `**/*.md`, valida
 | `file-count`    | Number of Markdown files scanned.          |
 | `block-count`   | Number of mermaid code blocks found.       |
 
-<!-- x-release-please-start -->
+<!-- x-release-please-start-version -->
 
 ```yaml
-- uses: sgerrand/mermaid-validation-action@v0.2.0
+- uses: sgerrand/mermaid-validation-action@v0.2.3
   id: mermaid
 - run: echo "Found ${{ steps.mermaid.outputs.block-count }} diagrams"
 ```
