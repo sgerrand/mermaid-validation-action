@@ -123,13 +123,15 @@ Do not commit `dist/` yourself. The release workflow builds it and adds it to th
 `bun install` wires up [lefthook](https://github.com/evilmartians/lefthook) automatically via the `prepare` script. The hooks call six external binaries — install them once via Homebrew:
 
 ```bash
-brew install gitleaks mado actionlint check-jsonschema shellcheck
+brew install gitleaks mado check-jsonschema shellcheck
+brew tap jdx/arbitre https://github.com/jdx/arbitre
+brew install --cask jdx/arbitre/arbitre
 brew install crate-ci/committed/committed
 ```
 
 - `gitleaks` — scans staged content for secrets on every commit.
 - `mado` — markdownlint-compatible Markdown lint.
-- `actionlint` — schema + expression + shellcheck lint for GitHub Actions workflows.
+- `arbitre` — schema + expression + shellcheck lint for GitHub Actions workflows.
 - `check-jsonschema` — JSON Schema validation for `dependabot.yml` (and anything else with a SchemaStore entry).
 - `shellcheck` — lint for the shell scripts in `scripts/`.
 - `committed` — Conventional Commits check on commit messages.

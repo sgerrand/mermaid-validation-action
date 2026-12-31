@@ -35,7 +35,7 @@ pre-commit:
 
     - name: workflows
       glob: '.github/workflows/*.{yml,yaml}'
-      run: actionlint {staged_files}
+      run: arbitre {staged_files}
 
     - name: dependabot
       glob: '.github/dependabot.{yml,yaml}'
