@@ -1,0 +1,7 @@
+# Check for mistakes only. Leaves out the stricter security and policy rules.
+profile: correctness
+paths:
+  .github/workflows/**/*.{yml,yaml}:
+    ignore:
+      # The workflows build or download dist/ before they use the action.
+      - file "dist/index\.js" does not exist
